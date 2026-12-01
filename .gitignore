@@ -9,3 +9,7 @@ desktop.ini
 # Тимчасові файли
 *.tmp
 *.log
+
+# Nix
+result/
+flake.lock
