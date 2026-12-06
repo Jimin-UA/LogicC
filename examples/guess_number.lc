@@ -1,0 +1,15 @@
+entry:
+    num = 5.
+start:
+    out "Зараз вам доведеться відгадати число, Введіть ваш варіант від 1 до 10:".
+    res = read -source:console.
+    check res == 5 -jump:won.
+    check res != 5 -jump:fail.
+
+fail:
+    out "Невірне число! Спробуйте ще раз.".
+    jump start.
+
+won:
+    out "Ви перемогли!".
+    exit -code:0.

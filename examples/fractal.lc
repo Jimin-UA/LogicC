@@ -1,0 +1,124 @@
+// Анімований ANSI-фрактал у фіксованій комі (Fixed-Point 10.10)
+// Використовує 15-бітний колір xterm-256 та очищення екрана перед кожним кадром
+
+entry:
+    // Виділяємо буфер 32 КБ для побудови рядків екрана та палітри
+    buf = alloc -size:32768.
+
+    // Записуємо ANSI-коди палітри в пам'ять (256-колірний режим)
+    // Код 17 (темно-синій), 19, 21, 27, 33, 39, 45, 51 (яскраво-блакитний), 231 (білий)
+    write 17  -target:buf -offset:0.
+    write 19  -target:buf -offset:4.
+    write 21  -target:buf -offset:8.
+    write 27  -target:buf -offset:12.
+    write 33  -target:buf -offset:16.
+    write 39  -target:buf -offset:20.
+    write 45  -target:buf -offset:24.
+    write 51  -target:buf -offset:28.
+    write 87  -target:buf -offset:32.
+    write 123 -target:buf -offset:36.
+    write 159 -target:buf -offset:40.
+    write 195 -target:buf -offset:44.
+    write 231 -target:buf -offset:48.
+
+    frame = 0.
+    max_frames = 120.
+    zoom = 1200.
+
+frame_loop:
+    // Очищення екрана та переміщення курсора в (1,1): \e[2J\e[H
+    out "\e[2J\e[H" -spec -raw.
+
+    // Динамічний зсув константи C для анімації фрактала Жюліа
+    // Використовуємо трикутну хвилю через бітові операції, щоб не виходити за межі
+    wave = frame & 63.
+    check wave > 31.
+        wave = 63 - wave.
+
+    cx = -750 + wave * 8.
+    cy = 180 + wave * 6.
+
+    y = 0.
+    height = 36.
+    width = 80.
+
+row_loop:
+    x = 0.
+    // Початкова координата Y у фіксованій комі (масштаб 1024 = 1.0)
+    zy0 = y - 18.
+    zy0 = zy0 * zoom.
+    zy0 = zy0 >> 4.
+
+col_loop:
+    // Початкова координата X (множимо на 2 для корекції пропорцій символів терміналу)
+    zx = x - 40.
+    zx = zx * zoom.
+    zx = zx >> 5.
+    zy = zy0.
+
+    iter = 0.
+    max_iter = 24.
+
+mandel_loop:
+    // zx2 = (zx * zx) >> 10
+    zx2 = zx * zx.
+    zx2 = zx2 >> 10.
+
+    // zy2 = (zy * zy) >> 10
+    zy2 = zy * zy.
+    zy2 = zy2 >> 10.
+
+    mag = zx2 + zy2.
+    check mag > 4096 -jump:draw_pixel.
+
+    // Новий zy = ((2 * zx * zy) >> 10) + cy
+    nzy = zx * zy.
+    nzy = nzy >> 9.
+    zy = nzy + cy.
+
+    // Новий zx = zx2 - zy2 + cx
+    zx = zx2 - zy2.
+    zx = zx + cx.
+
+    iter = iter + 1.
+    check iter < max_iter -jump:mandel_loop.
+
+draw_pixel:
+    // Вибираємо колір із таблиці в пам'яті за індексом (iter % 13) * 4
+    color_idx = iter % 13.
+    color_off = color_idx << 2.
+    ansi_col = read -source:buf -offset:color_off.
+
+    // Виводимо піксель у кольорі ANSI: \e[48;5;<код>m 
+    out "\e[48;5;" -spec -raw.
+    out ansi_col -raw.
+    out "m " -raw.
+
+    x = x + 1.
+    check x < width -jump:col_loop.
+
+    // Скидаємо колір у кінці рядка і переходимо на новий рядок
+    out "\e[0m" -spec.
+
+    y = y + 1.
+    check y < height -jump:row_loop.
+
+    // Виводимо лічильник кадрів унизу
+    out "\e[0mКадр: " -spec -raw.
+    out frame -raw.
+    out " / " -raw.
+    out max_frames.
+
+    // Плавний зум
+    zoom = zoom - 6.
+    check zoom < 350.
+        zoom = 1200.
+
+    // Затримка 16 мс (~60 FPS). Для тесту максимальної швидкості закоментуй рядок нижче!
+    wait -ms:16.
+
+    frame = frame + 1.
+    check frame < max_frames -jump:frame_loop.
+
+    out "\e[0mАнімацію завершено." -spec.
+    exit -code:0.

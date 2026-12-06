@@ -1,0 +1,19 @@
+entry:
+    out "Введіть перше число:" -raw.
+    a = read -source:console.
+    out "Введіть друге число:" -raw.
+    b = read -source:console.
+    out "1. Плюс 2. Мінус".
+    input = read -source:console.
+    check input == 1 -jump:plus.
+    check input == 2 -jump:minus.
+
+    plus:
+    c = a + b.
+    out c.
+    jump done.
+    minus:
+    c = a - b.
+    out c.
+    jump done.
+    exit -code:0.

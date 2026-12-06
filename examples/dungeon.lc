@@ -1,0 +1,45 @@
+entry:
+    out "Ви в підземіллі і єдиний ваш останній ворог є Дракон Латожуй, чи знищите ви його?".
+    starting:
+    out "1. Почати гру. 2. Вийти.".
+    start = read -source:console.
+
+    check start == 1 -jump:game.
+    check start == 2 -jump:exit.
+    out "Ви ввели неправильну дію!".
+    jump starting.
+
+    
+game:
+    hp = 100.
+    out "Перед вами червоний, з зеленими очами дракон Латожуй, чим ви його атакуєте?".
+    jump other.
+other:
+    out "1. Звичайна атака (-15), 2. Супер атака (-20). 3. Нічого не робити.".
+    choice = read -source:console.
+
+    check choice == 1.
+        out "Ви атакували дракона!".
+        hp = hp - 15.
+        check hp <= 0 -jump:won.
+        jump other.
+    check choice == 2.
+        out "Ви дуже сильно атакували дракона!".
+        hp = hp - 20.
+        check hp <= 0 -jump:won.
+        jump other.
+    check choice == 3.
+        out "Вас вбили!".
+        jump starting.
+    out "Немає такої дії!".
+    jump other.
+no:
+    out "Ви ввели неправильний вибір! Спробуйте ще раз".
+    jump starting.
+
+won:
+out "Ви перемогли! Хочете зіграти ще раз?".
+jump starting.
+exit:
+    out "Прощавайте!".
+    exit -code:0.
